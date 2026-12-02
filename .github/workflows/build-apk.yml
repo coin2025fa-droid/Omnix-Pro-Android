@@ -32,7 +32,6 @@ jobs:
         run: |
           echo "$ANDROID_HOME/platform-tools" >> $GITHUB_PATH
           echo "$ANDROID_HOME/cmdline-tools/latest/bin" >> $GITHUB_PATH
-          echo "ANDROID_HOME=$ANDROID_HOME" >> $GITHUB_ENV
 
       - name: Accept Android licenses
         run: |
@@ -53,12 +52,39 @@ jobs:
           test -n "$ZIP_FILE"
           mkdir extracted
           unzip -q "$ZIP_FILE" -d extracted
-          ls extracted
+
+      - name: Configure Maven mirror
+        run: |
+          cd extracted/OmnixPro_Android_Project
+          cat > settings.gradle <<'EOF'
+          pluginManagement {
+              repositories {
+                  google()
+                  maven {
+                      url = uri("https://maven-central.storage-download.googleapis.com/maven2/")
+                  }
+                  gradlePluginPortal()
+              }
+          }
+
+          dependencyResolutionManagement {
+              repositoriesMode.set(RepositoriesMode.FAIL_ON_PROJECT_REPOS)
+              repositories {
+                  google()
+                  maven {
+                      url = uri("https://maven-central.storage-download.googleapis.com/maven2/")
+                  }
+              }
+          }
+
+          rootProject.name = 'OmnixPro'
+          include ':app'
+          EOF
 
       - name: Build APK
         run: |
           cd extracted/OmnixPro_Android_Project
-          gradle assembleDebug
+          gradle assembleDebug --refresh-dependencies
 
       - name: Upload APK
         uses: actions/upload-artifact@v4
